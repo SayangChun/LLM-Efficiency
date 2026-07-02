@@ -2,6 +2,8 @@
 
 **Maximize quality per token.**
 
+> 🌐 **Language / 语言:** [English](README.md) | [中文](README.zh.md)
+
 LLM-Efficiency is a technical knowledge base for reducing token consumption in LLM applications while preserving or improving output quality. It focuses on measurable, maintainable engineering practices rather than prompt tricks.
 
 > Every token should create value.
@@ -47,33 +49,33 @@ All technique documents follow the same structure:
 
 ### Core
 
-| Document | Focus | Link |
-|----------|-------|------|
-| Principles | Foundational rules, decision framework, anti-patterns, quality definition | [docs/principles.md](docs/principles.md) |
+| Document | Focus | Link | 中文 |
+|----------|-------|------|------|
+| Principles | Foundational rules, decision framework, anti-patterns, quality definition | [docs/principles.md](docs/principles.md) | [docs/zh/principles.md](docs/zh/principles.md) |
 
 ### Techniques
 
 | Document | Focus | Link |
 |----------|-------|------|
-| Prompt Engineering | Instruction minimization, schema enforcement, structured reasoning, constraint placement | [docs/prompt-engineering.md](docs/prompt-engineering.md) |
-| Context Engineering | Relevance filtering, summarization, history truncation, deduplication, structured context | [docs/context-engineering.md](docs/context-engineering.md) |
-| Output Control | Length constraints, structured outputs, stop sequences, post-generation filtering | [docs/output-control.md](docs/output-control.md) |
-| Tool Calling | Minimal schemas, selective invocation, compact results, parallel calls | [docs/tool-calling.md](docs/tool-calling.md) |
-| Memory | Fact extraction, retrieval-only memory, summarization, forgetting/decay | [docs/memory.md](docs/memory.md) |
-| Caching | Exact/semantic prompt caching, response caching, tool result caching | [docs/caching.md](docs/caching.md) |
+| Prompt Engineering | Instruction minimization, schema enforcement, structured reasoning, constraint placement | [docs/prompt-engineering.md](docs/prompt-engineering.md) | [docs/zh/prompt-engineering.md](docs/zh/prompt-engineering.md) |
+| Context Engineering | Relevance filtering, summarization, history truncation, deduplication, structured context | [docs/context-engineering.md](docs/context-engineering.md) | [docs/zh/context-engineering.md](docs/zh/context-engineering.md) |
+| Output Control | Length constraints, structured outputs, stop sequences, post-generation filtering | [docs/output-control.md](docs/output-control.md) | [docs/zh/output-control.md](docs/zh/output-control.md) |
+| Tool Calling | Minimal schemas, selective invocation, compact results, parallel calls | [docs/tool-calling.md](docs/tool-calling.md) | [docs/zh/tool-calling.md](docs/zh/tool-calling.md) |
+| Memory | Fact extraction, retrieval-only memory, summarization, forgetting/decay | [docs/memory.md](docs/memory.md) | [docs/zh/memory.md](docs/zh/memory.md) |
+| Caching | Exact/semantic prompt caching, response caching, tool result caching | [docs/caching.md](docs/caching.md) | [docs/zh/caching.md](docs/zh/caching.md) |
 
 ### Measurement & Evidence
 
 | Document | Focus | Link |
 |----------|-------|------|
-| Benchmarking | Token & quality metrics, methodology, statistical rigor, reporting template | [docs/benchmarking.md](docs/benchmarking.md) |
-| Case Studies | Real measured examples following the benchmarking template | [docs/case-studies.md](docs/case-studies.md) |
+| Benchmarking | Token & quality metrics, methodology, statistical rigor, reporting template | [docs/benchmarking.md](docs/benchmarking.md) | [docs/zh/benchmarking.md](docs/zh/benchmarking.md) |
+| Case Studies | Real measured examples following the benchmarking template | [docs/case-studies.md](docs/case-studies.md) | [docs/zh/case-studies.md](docs/zh/case-studies.md) |
 
 ### Reference
 
 | Document | Focus | Link |
 |----------|-------|------|
-| Glossary | Definitions of core terms used throughout the repo | [docs/glossary.md](docs/glossary.md) |
+| Glossary | Definitions of core terms used throughout the repo | [docs/glossary.md](docs/glossary.md) | [docs/zh/glossary.md](docs/zh/glossary.md) |
 
 ## Getting Started
 
@@ -86,8 +88,20 @@ All technique documents follow the same structure:
 ## Repository Structure
 
 ```
-README.md
+README.md          # English
+README.zh.md       # Chinese
 docs/
+  zh/              # Chinese translations
+    principles.md
+    prompt-engineering.md
+    context-engineering.md
+    output-control.md
+    memory.md
+    tool-calling.md
+    caching.md
+    benchmarking.md
+    case-studies.md
+    glossary.md
   principles.md
   prompt-engineering.md
   context-engineering.md
