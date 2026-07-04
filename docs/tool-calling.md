@@ -122,7 +122,7 @@ Focusing only on prompt tokens while tool results dominate usage.
 - Measure end-to-end quality and cost for tasks with and without specific tools.
 - Monitor how often tools are called unnecessarily.
 
-See [benchmarking.md](benchmarking.md).
+See [measurement.md](measurement.md).
 
 ## Relationship to Other Documents
 

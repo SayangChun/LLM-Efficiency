@@ -113,7 +113,7 @@
 - 测量缓存响应与新鲜响应之间的质量差异。
 - 监控缓存大小、淘汰和基础设施成本。
 
-请参见 [benchmarking.md](benchmarking.md)。
+请参见 [measurement.md](measurement.md)。
 
 ## 与其他文档的关系
 

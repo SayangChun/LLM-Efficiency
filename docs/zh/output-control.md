@@ -131,7 +131,7 @@
 - 不同输出预算下的质量。
 - 截断的频率和影响。
 
-方法请参见 [benchmarking.md](benchmarking.md)。
+方法请参见 [measurement.md](measurement.md)。
 
 ## 与其他文档的关系
 

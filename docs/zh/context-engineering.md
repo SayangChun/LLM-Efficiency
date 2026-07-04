@@ -183,7 +183,7 @@
 - 按来源分解（检索、历史、系统提示、工具输出）。
 - 使用代表性测试集测量有和没有各上下文组件时的质量。
 
-评估方法请参见 [benchmarking.md](benchmarking.md)。
+评估方法请参见 [measurement.md](measurement.md)。
 
 ## 与其他文档的关系
 

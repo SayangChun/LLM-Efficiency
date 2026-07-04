@@ -1,6 +1,6 @@
-# Benchmarking
+# Measurement
 
-This document defines how to measure token usage and quality consistently.
+This document defines how to measure token usage and quality consistently, and provides real-world case studies.
 
 ## Goals
 
@@ -113,8 +113,34 @@ For any technique or case study, report:
 - Automate evaluation pipelines.
 - Store results with versioned prompts and code for reproducibility.
 
+## Case Studies
+
+Case studies serve as evidence that techniques work (or do not) under specific conditions, and as templates for how to structure measurements.
+
+Each case study must follow the methodology above.
+
+### Template
+
+Every case study should include:
+
+1. **Task description** — what the system is trying to achieve.
+2. **Baseline approach** — how it was implemented before optimization.
+3. **Baseline measurements** — tokens (input/output), quality metrics, cost, latency.
+4. **Changes applied** — specific techniques from other documents.
+5. **Optimized measurements** — same metrics.
+6. **Analysis** — why the change worked or failed, trade-offs observed.
+7. **Reproducibility notes** — workload, models, versions, date.
+
+### Planned / Desired Case Studies
+
+- Retrieval-augmented generation with context compression
+- Multi-turn agent with memory and tool use
+- High-volume classification pipeline
+- Code generation with structured output
+- Customer support bot with history condensation
+
+Contributions should replace this placeholder with actual data following the template.
+
 ## Relationship to Other Documents
 
 All technique documents (prompt-engineering, context-engineering, etc.) must reference this methodology when making claims.
-
-See [case-studies.md](case-studies.md) for example reports.

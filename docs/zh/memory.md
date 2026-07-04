@@ -123,7 +123,7 @@
 - 测量有和无记忆组件时的任务质量。
 - 监控记忆存储大小随时间的增长。
 
-请参见 [benchmarking.md](benchmarking.md) 和 [case-studies.md](case-studies.md)。
+请参见 [measurement.md](measurement.md)。
 
 ## 与其他文档的关系
 

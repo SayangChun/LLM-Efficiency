@@ -123,7 +123,7 @@ Never correcting or superseding outdated facts.
 - Measure task quality with and without memory components.
 - Monitor memory store size growth over time.
 
-See [benchmarking.md](benchmarking.md) and [case-studies.md](case-studies.md).
+See [measurement.md](measurement.md).
 
 ## Relationship to Other Documents
 

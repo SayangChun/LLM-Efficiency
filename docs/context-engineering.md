@@ -183,7 +183,7 @@ Including titles, URLs, scores, timestamps, and full provenance for every retrie
 - Break down by source (retrieval, history, system prompt, tool output).
 - Measure quality with and without each context component using a representative test set.
 
-See [benchmarking.md](benchmarking.md) for evaluation methods.
+See [measurement.md](measurement.md) for evaluation methods.
 
 ## Relationship to Other Documents
 

@@ -186,7 +186,7 @@ Prompt changes must be evaluated with:
 - Quality metrics defined for the task.
 - Multiple runs or a held-out test set to reduce noise.
 
-See [benchmarking.md](benchmarking.md) for methodology.
+See [measurement.md](measurement.md) for methodology.
 
 ## Relationship to Other Documents
 

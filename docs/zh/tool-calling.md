@@ -122,7 +122,7 @@
 - 测量有和无特定工具时的端到端质量和成本。
 - 监控工具被不必要调用的频率。
 
-请参见 [benchmarking.md](benchmarking.md)。
+请参见 [measurement.md](measurement.md)。
 
 ## 与其他文档的关系
 

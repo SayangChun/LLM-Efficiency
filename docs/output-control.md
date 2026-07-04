@@ -131,7 +131,7 @@ Track:
 - Quality at different output budgets.
 - Frequency and impact of truncation.
 
-See [benchmarking.md](benchmarking.md) for methodology.
+See [measurement.md](measurement.md) for methodology.
 
 ## Relationship to Other Documents
 

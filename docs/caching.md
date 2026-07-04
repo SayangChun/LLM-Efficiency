@@ -113,7 +113,7 @@ Many systems waste the most tokens on repeated tool calls.
 - Measure quality difference between cached and fresh responses.
 - Monitor cache size, eviction, and infrastructure cost.
 
-See [benchmarking.md](benchmarking.md).
+See [measurement.md](measurement.md).
 
 ## Relationship to Other Documents
 

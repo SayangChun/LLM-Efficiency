@@ -186,7 +186,7 @@
 - 为任务定义的质量指标。
 - 多次运行或保留测试集以减少噪声。
 
-方法请参见 [benchmarking.md](benchmarking.md)。
+方法请参见 [measurement.md](measurement.md)。
 
 ## 与其他文档的关系
 
