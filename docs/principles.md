@@ -17,9 +17,9 @@ Quality is defined relative to the task: correctness, completeness, relevance, s
 
 Token count affects three primary dimensions:
 
-- **Cost** — Most providers charge per token. Reductions scale linearly with volume.
-- **Latency** — Larger inputs and outputs increase time-to-first-token and total generation time.
-- **Capability Limits** — Context windows are finite. Excess tokens displace useful information and increase the risk of truncation or degraded reasoning.
+- **Cost** — Most providers charge per token. Output tokens are often several times more expensive than input tokens; cached input is typically much cheaper than fresh input. Reductions scale with volume and with price tier.
+- **Latency** — Larger inputs increase prefill time; larger outputs increase decode time. Reasoning / thinking tokens add hidden generation cost and delay.
+- **Capability Limits** — Context windows are finite. Excess tokens displace useful information, increase the risk of truncation, and can degrade retrieval of mid-context content (see "lost in the middle" in [context-engineering.md](context-engineering.md)).
 
 These effects compound in production systems that process many requests.
 
@@ -29,19 +29,30 @@ Before optimizing, establish clear accounting.
 
 ### What Counts as a Token
 
-- Input tokens (prompt + retrieved context + tool outputs + conversation history)
-- Output tokens (final response + intermediate reasoning if visible)
-- Tokens used in tool calls and their results
-- Tokens in cached vs. non-cached requests (when caching is available)
+- **Input tokens** — prompt + retrieved context + tool outputs + conversation history + tool definitions
+- **Output tokens** — final response visible to the user or downstream system
+- **Reasoning / thinking tokens** — internal chain-of-thought produced by reasoning models (often billed as output or a separate line item; may be hidden from the client)
+- **Tool-call tokens** — model-generated call arguments plus tool results re-injected as input
+- **Cached vs non-cached input** — when prompt/context caching is available, cache writes, cache reads, and uncached tokens must be tracked separately (prices and TTLs differ by provider)
+
+### Cost asymmetry (do not treat all tokens as equal)
+
+When converting tokens to money or to an efficiency score:
+
+1. Weight by **provider price tiers** (input / output / cache read / cache write / reasoning).
+2. Prefer **cost per successful task** over raw total tokens when prices differ substantially.
+3. Treat uncached long prefixes and high-effort reasoning as first-class cost centers.
+
+Approximate character-to-token rules (e.g., ~4 characters ≈ 1 token for English) are only for rough estimates and must be labeled as such.
 
 ### Measurement
 
 Measure tokens using the tokenizer of the target model when possible.  
-Approximations (e.g., 4 characters ≈ 1 token for English) are acceptable only for rough estimates and must be labeled as such.
+Prefer provider usage fields in API responses (`input_tokens`, `output_tokens`, `cache_read_*`, reasoning/thinking counts) over local approximations.
 
 ### Baseline
 
-Always record the token usage of the unoptimized version under realistic conditions before claiming improvement.
+Always record the token usage **and cost breakdown** of the unoptimized version under realistic conditions before claiming improvement.
 
 ## Decision Framework
 
@@ -108,17 +119,32 @@ Providing entire documents, chat histories, or retrieved passages when only a sm
 
 Repeating output format requirements in multiple places or asking the model to "make sure" to follow rules it already follows reliably.
 
+### Always-On Maximum Reasoning
+
+Routing every request to a high-effort reasoning model, or leaving thinking budgets unconstrained, when the task is classification, formatting, simple extraction, or already well-specified.
+
+**Effect:** Large, often invisible token spend and latency with little quality gain.
+
+**Best practice:** Default to the cheapest model and lowest reasoning effort that meets the quality bar; escalate only on hard or failed cases. See [routing.md](routing.md) and [output-control.md](output-control.md).
+
+### Cache-Hostile Prompt Layout
+
+Interleaving unstable content (timestamps, user IDs, random IDs) early in the prompt so that provider prefix caches rarely hit.
+
+**Best practice:** Stable system instructions, schemas, and large static context first; variable user content last. See [caching.md](caching.md).
+
 ### Optimizing Without Measurement
 
-Changing prompts based on single anecdotal examples without tracking token counts and quality across a representative set.
+Changing prompts based on single anecdotal examples without tracking token counts, cost tiers, and quality across a representative set.
 
 ## Trade-off Categories
 
 | Category              | Typical Effect of Aggressive Token Reduction | Mitigation Approach                  |
 |-----------------------|----------------------------------------------|--------------------------------------|
 | Output completeness   | Missing edge cases or required sections      | Explicit checklists or schemas       |
-| Reasoning depth       | Shallower chain-of-thought                   | Selective use of structured reasoning |
-| Model compliance      | Increased format errors                      | Stronger schema validation           |
+| Reasoning depth       | Shallower chain-of-thought / thinking        | Task-gated reasoning effort budgets  |
+| Model compliance      | Increased format errors                      | Constrained decoding / schema validation |
+| Cache effectiveness   | Layout changes that break prefix reuse       | Stable prefixes; measure hit rate    |
 | Maintainability       | Opaque, brittle prompts                      | Version prompts and test cases       |
 
 ## Scope of This Repository
@@ -139,7 +165,10 @@ It deliberately excludes:
 
 - [prompt-engineering.md](prompt-engineering.md) applies these principles to prompt construction.
 - [context-engineering.md](context-engineering.md) applies them to retrieval and context assembly.
-- [measurement.md](measurement.md) defines how to measure quality and tokens consistently.
+- [output-control.md](output-control.md) covers length, structure, stop conditions, and thinking budgets.
+- [routing.md](routing.md) covers model selection, cascades, and batch / async paths.
+- [caching.md](caching.md) covers prompt, response, and tool result reuse.
+- [measurement.md](measurement.md) defines how to measure quality, tokens, and cost consistently.
 - Other documents reference this one for definitions and decision criteria.
 
 Changes to this document require corresponding review of dependent sections.
@@ -149,22 +178,25 @@ Changes to this document require corresponding review of dependent sections.
 ### Core Concepts
 
 **Quality per token**
-The primary objective: amount of useful output quality obtained per token consumed. Higher is better. Used to evaluate trade-offs rather than minimizing tokens in isolation.
+The primary objective: amount of useful output quality obtained per token consumed. Higher is better. When prices differ by tier, also report **quality per unit cost**. Used to evaluate trade-offs rather than minimizing tokens in isolation.
 
 **Token**
-The unit in which models process and price text. Exact definition depends on the model's tokenizer. Always measure with the target tokenizer when making claims.
+The unit in which models process and price text. Exact definition depends on the model's tokenizer. Always measure with the target tokenizer or provider usage fields when making claims.
 
 **Input tokens**
-Tokens in the prompt sent to the model, including instructions, context, history, and tool results.
+Tokens in the prompt sent to the model, including instructions, context, history, tool definitions, and tool results.
 
 **Output tokens**
-Tokens generated by the model in its response.
+Tokens generated by the model in its visible response.
+
+**Reasoning / thinking tokens**
+Internal tokens used by reasoning-capable models before (or alongside) the final answer. Often billed; sometimes hidden from the application. Controlled via effort levels or token budgets on many APIs.
 
 **Context**
 All information provided to the model beyond the core instruction for the current request (retrieved documents, history, tool outputs, etc.).
 
 **Context window**
-The maximum number of tokens a model can process in a single request (input + output, with model-specific limits).
+The maximum number of tokens a model can process in a single request (input + output, with model-specific limits). Effective usable length for quality is often shorter than the advertised maximum.
 
 ### Techniques
 
@@ -172,10 +204,10 @@ The maximum number of tokens a model can process in a single request (input + ou
 Design of the instruction text to elicit desired behavior. See [prompt-engineering.md](prompt-engineering.md).
 
 **Context engineering**
-Selection, filtering, summarization, and structuring of information included in the prompt. See [context-engineering.md](context-engineering.md).
+Selection, filtering, summarization, positioning, and structuring of information included in the prompt. See [context-engineering.md](context-engineering.md).
 
 **Output control**
-Techniques for constraining or post-processing model outputs to reduce unnecessary tokens. See [output-control.md](output-control.md).
+Techniques for constraining or post-processing model outputs (and thinking budgets) to reduce unnecessary tokens. See [output-control.md](output-control.md).
 
 **Memory**
 Persistent storage and selective retrieval of information across multiple interactions. See [memory.md](memory.md).
@@ -184,7 +216,13 @@ Persistent storage and selective retrieval of information across multiple intera
 Use of external functions or APIs by the model, including schema design and result handling. See [tool-calling.md](tool-calling.md).
 
 **Caching**
-Reuse of prior computations (prompts, responses, tool results) to avoid repeated token usage. See [caching.md](caching.md).
+Reuse of prior computations (prompt prefixes, responses, tool results) to avoid repeated token usage. See [caching.md](caching.md).
+
+**Model routing / cascade**
+Sending each request to the cheapest model or path that meets quality requirements, with escalation on hard cases. See [routing.md](routing.md).
+
+**Prompt compression**
+Algorithmic reduction of prompt length (extractive, abstractive, or token-level) while preserving task-critical information. See [context-engineering.md](context-engineering.md).
 
 ### Measurement
 
@@ -198,7 +236,10 @@ A defined, representative set of tasks used for benchmarking.
 An explicit, measurable definition of desired output properties for a task (correctness, completeness, format compliance, etc.).
 
 **p95 / percentile metrics**
-Values below which 95% of observations fall. Used to understand tail behavior in token usage and latency.
+Values below which 95% of observations fall. Used to understand tail behavior in token usage, cost, and latency.
+
+**Cache hit rate**
+Share of eligible requests (or tokens) served from cache. Track separately for prompt-prefix cache vs application-level response/semantic cache.
 
 ### Other Terms
 
@@ -211,5 +252,8 @@ Providing examples (few-shot) or no examples (zero-shot) in the prompt to guide 
 **Stop sequence**
 A string that, when generated, causes the model to stop producing further tokens.
 
-**Schema enforcement**
-Requiring the model to produce output that matches a predefined structure (JSON schema, etc.), either via instructions, provider features, or post-validation.
+**Schema enforcement / constrained decoding**
+Requiring the model to produce output that matches a predefined structure (JSON Schema, grammar, etc.) via provider structured-output modes, constrained decoding, instructions, or post-validation.
+
+**Lost in the middle**
+Empirical pattern: many models use beginning and end of long contexts more reliably than the middle. Placement of high-signal content therefore affects quality per token.

@@ -22,6 +22,7 @@ Common sources of excess context:
 - Unfiltered retrieval results
 - Redundant or overlapping information
 - Verbose tool outputs
+- Tool definitions and memory blobs that are rarely used
 
 ## Decision Framework
 
@@ -30,6 +31,18 @@ Apply the questions from [principles.md](principles.md) to every piece of contex
 - Does including this improve quality enough to justify the tokens?
 - Is there a smaller subset that achieves the same result?
 - When does more context degrade performance?
+- Where in the prompt should high-signal content be placed?
+
+## Patterns: Write, Select, Compress, Isolate
+
+A practical way to organize context work:
+
+| Pattern | Intent | Examples |
+|---------|--------|----------|
+| **Write** | Persist state outside the window | Memory stores, scratchpads, tickets |
+| **Select** | Load only what the current step needs | Top-k retrieval, tool subset, progressive disclosure |
+| **Compress** | Shrink accumulated text | Summaries, structured facts, prompt compression |
+| **Isolate** | Prevent one stream from polluting another | Sub-agents with private context; separate system vs user blocks |
 
 ## Core Techniques
 
@@ -129,6 +142,46 @@ Format context so that the model can parse it with minimal tokens and ambiguity.
 
 **Why it matters:** Structured context is often shorter and reduces misinterpretation.
 
+### Position Engineering (Lost in the Middle)
+
+Many models use information at the **beginning and end** of long inputs more reliably than content buried in the middle (U-shaped performance). Larger advertised context windows do not remove this effect.
+
+**Why it matters:** The same tokens yield higher quality when high-signal material is placed where attention is stronger—and you avoid paying for middle bulk the model underuses.
+
+**Best practice:**
+- Put critical instructions and the current user question at the edges (e.g., system prefix + query at the end).
+- After retrieval, **re-rank** so the most relevant chunks are first and/or last—not a long middle dump ordered by arbitrary id.
+- Prefer fewer strong chunks over many weak ones; mid-context noise is both costly and harmful.
+- Do not assume “fits in the window” means “usable at full quality.” Measure with position-controlled probes (needle-in-haystack style) on your stack.
+
+**When NOT to over-optimize placement:** Short prompts where the entire input fits in a small window and ablation shows no position effect.
+
+### Prompt Compression
+
+Reduce token count of long prompts or retrieved context with algorithms that drop low-information tokens or rewrite densely (e.g., small-model / classifier compressors in the LLMLingua family, extractive scorers, or task-specific summarizers).
+
+**Why it matters:** Can cut large fractions of prompt tokens when few-shot demos, RAG bundles, or logs are verbose—if validated on your task.
+
+**When to use:** Long, repetitive, or noisy context where human-readable intermediate text is optional.
+
+**When NOT to use:** Legal/medical wording that must be exact; when compression latency or quality loss exceeds savings; when provider prefix caching already makes the stable long prefix cheap to re-read.
+
+**Best practice:**
+- Treat compression ratio as a hyperparameter; sweep quality vs tokens.
+- Prefer methods that keep instructions and entities intact before compressing demos or logs.
+- Log both pre- and post-compression token counts.
+
+### Progressive Disclosure
+
+Load context and tools **on demand** instead of upfront.
+
+**Examples:**
+- Start with a short tool list; fetch full schemas only for tools the router selected.
+- Load memory facts only after intent classification.
+- Multi-step agents: each step receives only the artifacts it needs.
+
+**Why it matters:** Avoids paying every turn for capabilities used rarely. See [tool-calling.md](tool-calling.md) and [memory.md](memory.md).
+
 ### Deduplication and Overlap Removal
 
 Remove repeated information across retrieved chunks, history, and instructions.
@@ -137,7 +190,7 @@ Remove repeated information across retrieved chunks, history, and instructions.
 
 **Best practice:**
 - Normalize and deduplicate before assembly.
-- When using retrieval, prefer diverse results over near-duplicates.
+- When using retrieval, prefer diverse results over near-duplicates (MMR or similar).
 
 ## Common Mistakes
 
@@ -153,7 +206,7 @@ Including everything that might possibly be relevant.
 
 Passing entire long documents because "the model can find what it needs."
 
-**Effect:** Wastes tokens and often leads to worse performance than well-filtered excerpts.
+**Effect:** Wastes tokens and often leads to worse performance than well-filtered excerpts—especially when key facts sit in the middle of the paste.
 
 ### Unbounded History Growth
 
@@ -167,6 +220,12 @@ Including titles, URLs, scores, timestamps, and full provenance for every retrie
 
 **Fix:** Include only metadata that the model actually needs to use.
 
+### Trusting Advertised Context Length Alone
+
+Shipping 100K+ token prompts because the model card says the window is large enough.
+
+**Effect:** Higher cost/latency and possible quality drop without positional care and relevance filtering.
+
 ## Trade-offs
 
 | Technique                  | Token Reduction Potential | Quality Risk                     | Implementation Cost | Notes |
@@ -174,6 +233,9 @@ Including titles, URLs, scores, timestamps, and full provenance for every retrie
 | Relevance filtering        | High                      | Medium (if over-filtered)        | Medium              | Highest leverage |
 | Summarization              | High                      | Medium (loss of detail)          | Medium              | Validate summaries |
 | History truncation         | High (over time)          | Low to medium                    | Low                 | Policy must be tested |
+| Position engineering       | None (reorder only)       | Low                              | Low                 | Free quality win when it applies |
+| Prompt compression         | High                      | Medium                           | Medium              | Validate on task |
+| Progressive disclosure     | High on agents            | Medium (missing tools/facts)     | Medium              | Pair with good routers |
 | Structured formatting      | Medium                    | Low                              | Low                 | Almost always beneficial |
 | Deduplication              | Medium                    | Low                              | Low                 | Cheap win |
 
@@ -189,5 +251,6 @@ See [measurement.md](measurement.md) for evaluation methods.
 
 - [prompt-engineering.md](prompt-engineering.md) focuses on instructions.
 - [memory.md](memory.md) addresses persistent state across sessions.
-- [caching.md](caching.md) covers reusing prior computations.
+- [caching.md](caching.md) covers reusing prior computations and prefix layout.
+- [routing.md](routing.md) decides which model receives the assembled context.
 - [principles.md](principles.md) supplies the evaluation framework.

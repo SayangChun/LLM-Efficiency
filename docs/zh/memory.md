@@ -60,10 +60,13 @@
 - 向量相似性搜索
 - 关键词或元数据过滤
 - 基于规则或 Agent 的检索
+- 两阶段：便宜意图过滤，再取事实
 
 **最佳实践：**
 - 将检索到的记忆限制为少量的 top-k。
 - 除非需要来源，否则仅包含事实本身而非完整来源信息。
+- 优先用结构化字段（`key: value`）而非叙述段落，以提高 Token 密度。
+- 不要为了「暖缓存」而把完整记忆库注入系统提示，除非它真正稳定且缓存读取定价值得（[caching.md](caching.md)）。
 
 ### 总结或压缩记忆
 
@@ -127,7 +130,8 @@
 
 ## 与其他文档的关系
 
-- [context-engineering.md](context-engineering.md) 涵盖短期历史。
+- [context-engineering.md](context-engineering.md) 涵盖短期历史与渐进披露。
 - [tool-calling.md](tool-calling.md) 可用于实现记忆检索。
 - [caching.md](caching.md) 可与记忆互补用于重复事实。
+- [routing.md](routing.md) 可决定何时值得为记忆查找调用模型。
 - [principles.md](principles.md) 提供总体评估标准。

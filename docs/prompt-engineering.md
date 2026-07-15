@@ -57,9 +57,9 @@ You are an extremely experienced sentiment analysis expert with decades of train
 
 ### Output Schema Enforcement
 
-Specify the exact output format required.
+Specify the exact output format required—and prefer **provider structured-output / constrained decoding** when available.
 
-**Why it matters:** Reduces parsing errors and post-processing tokens. Improves consistency.
+**Why it matters:** Reduces parsing errors, retries, and repair tokens. Improves consistency. Constrained decoding can eliminate entire classes of format failures that burn output tokens.
 
 **When to use:** Whenever the downstream system expects structured data (JSON, YAML, markdown sections, etc.).
 
@@ -80,19 +80,20 @@ Please try to output something like JSON if possible, with the sentiment and how
 **Reasoning:** Vague instructions increase the probability of malformed output that requires additional tokens for repair or fallback.
 
 **Best practice:**
-- Provide the schema explicitly.
-- State that no additional text should be included outside the schema.
+- Provide the schema explicitly; use JSON Schema (or equivalent) with the provider’s structured output mode when supported.
+- State that no additional text should be included outside the schema when not using hard constraints.
 - Validate outputs in the application layer; do not rely solely on the model.
+- Count repair/retry tokens in cost metrics—they often dwarf the schema’s input cost.
 
 ### Structured Reasoning (When Beneficial)
 
 Use explicit reasoning steps only when they improve final quality enough to justify the added output tokens.
 
-**Why it matters:** Chain-of-thought and similar techniques increase output tokens significantly. The benefit is task-dependent.
+**Why it matters:** Visible chain-of-thought increases **output** tokens. On dedicated **reasoning models**, internal thinking tokens are often billed even when hidden—prompting “think step by step” on those models is usually the wrong control surface; use **effort / budget** APIs instead (see [output-control.md](output-control.md) and [routing.md](routing.md)).
 
-**When to use:** Complex reasoning, multi-step logic, or when ablation shows quality gains that outweigh token cost.
+**When to use:** Complex reasoning, multi-step logic, or when ablation shows quality gains that outweigh token cost on **non-reasoning** chat models.
 
-**When NOT to use:** Simple classification, extraction, or formatting tasks where direct answers are reliable.
+**When NOT to use:** Simple classification, extraction, or formatting tasks where direct answers are reliable; or when a reasoning model already allocates internal thinking.
 
 **Good example:**
 ```
@@ -111,7 +112,8 @@ Think step by step about everything. Explain your reasoning in detail before giv
 **Best practice:**
 - Constrain reasoning length or structure when possible.
 - Measure quality with and without reasoning steps on a held-out set.
-- Consider hybrid approaches: use reasoning internally (if model supports hidden reasoning) or only for difficult cases.
+- Prefer provider thinking budgets over open-ended “explain in detail” for cost control.
+- Route hard cases to reasoning models rather than sprinkling CoT on every prompt.
 
 ### Constraint Placement
 
@@ -190,6 +192,7 @@ See [measurement.md](measurement.md) for methodology.
 
 ## Relationship to Other Documents
 
-- [context-engineering.md](context-engineering.md) covers how much and what context to include.
-- [output-control.md](output-control.md) covers techniques for shaping output length and structure after generation.
+- [context-engineering.md](context-engineering.md) covers how much and what context to include, including position and compression.
+- [output-control.md](output-control.md) covers length caps, stop sequences, and thinking budgets.
+- [routing.md](routing.md) covers when to send a prompt to a cheaper or stronger model.
 - [principles.md](principles.md) provides the decision framework used throughout this document.

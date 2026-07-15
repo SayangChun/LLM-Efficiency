@@ -29,14 +29,17 @@ Poorly designed tool systems can dramatically increase token usage per task.
 Include only the tools relevant to the current task or keep definitions compact.
 
 **Good practice:**
-- Use short, precise descriptions.
+- Use short, precise descriptions (name + one-line purpose + required params).
 - Omit optional parameters the model does not need to consider.
-- Dynamically provide only a subset of tools when the full set is large.
+- Dynamically provide only a subset of tools when the full set is large (**progressive disclosure**).
+- Keep tool list order and serialization **stable** so provider prefix caches can hit ([caching.md](caching.md)).
 
 **Bad example:**
 ```
 Provide 30 tool definitions with lengthy docstrings for every request, even when only 2 are applicable.
 ```
+
+**Why progressive disclosure matters:** Tool schemas sit in the input on every turn of an agent loop. A large catalog can dominate tokens before any useful work happens.
 
 ### Selective Tool Invocation
 
@@ -48,7 +51,8 @@ Only call tools when the benefit to quality justifies the added tokens and laten
 
 **Best practice:**
 - Explicitly instruct the model on when *not* to call tools.
-- Use cheaper routing or classification before invoking heavy tools.
+- Use cheaper routing or classification before invoking heavy tools ([routing.md](routing.md)).
+- Cap tool rounds per task; each round re-sends history + definitions + results.
 
 ### Compact Tool Results
 
@@ -106,11 +110,18 @@ Designing agents that must call tools even for trivial operations.
 
 Focusing only on prompt tokens while tool results dominate usage.
 
+### Unbounded Agent Loops
+
+Allowing unlimited tool rounds without a token or step budget.
+
+**Fix:** Max steps, max tools tokens, and explicit stop conditions.
+
 ## Trade-offs
 
 | Technique                | Token Impact                     | Quality / Capability Impact | Complexity | Notes |
 |--------------------------|----------------------------------|-----------------------------|------------|-------|
 | Minimal tool definitions | Reduction in system prompt       | Low risk if descriptions remain clear | Low | High leverage |
+| Progressive tool loading | Large on multi-tool agents       | Medium if router misses     | Medium | Pair with intent routing |
 | Compact tool results     | Large reduction                  | Low if filtering is correct | Medium | Very important |
 | Selective invocation     | Large reduction                  | Can reduce quality if over-applied | Low | Requires good routing |
 | Parallel calls           | Minor (fewer reasoning steps)    | Positive (lower latency)    | Low | Use when supported |
@@ -126,6 +137,7 @@ See [measurement.md](measurement.md).
 
 ## Relationship to Other Documents
 
-- [context-engineering.md](context-engineering.md) covers how to handle tool results as context.
-- [caching.md](caching.md) discusses caching of tool outputs.
+- [context-engineering.md](context-engineering.md) covers how to handle tool results as context and progressive disclosure.
+- [caching.md](caching.md) discusses caching of tool outputs and stable prefixes.
+- [routing.md](routing.md) covers cheap routers before heavy tool agents.
 - [principles.md](principles.md) supplies the evaluation framework.

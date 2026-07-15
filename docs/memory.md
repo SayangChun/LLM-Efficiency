@@ -60,10 +60,13 @@ Store facts externally and retrieve only those relevant to the current query.
 - Vector similarity search
 - Keyword or metadata filtering
 - Rule-based or agentic retrieval
+- Two-stage: cheap intent filter, then fetch facts
 
 **Best practice:**
 - Limit retrieved memories to a small top-k.
 - Include only the fact, not the full provenance, unless provenance is needed.
+- Prefer structured fields (`key: value`) over narrative paragraphs for denser tokens.
+- Do not inject the full memory store into the system prompt “for cache warmth” unless it is truly stable and cache-read pricing justifies it ([caching.md](caching.md)).
 
 ### Summarized or Compressed Memory
 
@@ -127,7 +130,8 @@ See [measurement.md](measurement.md).
 
 ## Relationship to Other Documents
 
-- [context-engineering.md](context-engineering.md) covers short-term history.
+- [context-engineering.md](context-engineering.md) covers short-term history and progressive disclosure.
 - [tool-calling.md](tool-calling.md) may be used to implement memory retrieval.
 - [caching.md](caching.md) can complement memory for repeated facts.
+- [routing.md](routing.md) can decide when memory lookup is worth a model call.
 - [principles.md](principles.md) provides the overarching evaluation criteria.

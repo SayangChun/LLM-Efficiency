@@ -17,13 +17,14 @@ It excludes instruction design (see [prompt-engineering.md](prompt-engineering.m
 
 ## Why Output Control Matters
 
-Output tokens are often more expensive than input tokens.
+Output tokens are often **several times more expensive** than input tokens on major APIs. Reasoning / thinking tokens—when billed—behave like (or worse than) output cost and can dominate the bill without appearing in the user-visible answer.
 
 Unconstrained generation frequently produces:
 - Excessive verbosity
 - Repetition
 - Filler explanations
 - Content beyond what the application needs
+- Unbounded internal thinking on reasoning models
 
 ## Core Techniques
 
@@ -58,8 +59,28 @@ Return only this JSON object:
 ```
 
 **Best practice:**
-- Combine with schema enforcement in the application (JSON mode, constrained decoding, or validation).
+- Prefer provider **structured output / JSON Schema / constrained decoding** when available; fall back to instruction + validation.
 - Avoid asking the model to "also explain" inside structured outputs unless explanation is a required field.
+- Track tokens spent on **invalid outputs and retries**—that is often the real cost of weak structure.
+
+### Thinking Effort and Token Budgets
+
+On reasoning-capable models, control how many internal tokens may be spent before the final answer.
+
+**Why it matters:** Thinking tokens can multiply cost by several times relative to a direct answer. Without a budget, hard prompts may overthink; easy prompts may still spend more than needed if effort defaults are high.
+
+**Controls (names vary by provider):**
+- Discrete **effort** levels (e.g., low / medium / high)
+- Explicit **budget_tokens** / max thinking tokens
+- Adaptive modes that still need an upper bound for safety
+
+**Best practice:**
+- Default to the **lowest** effort that passes quality gates for each task class.
+- Set a hard ceiling per request type; alert on hits.
+- Do not combine unconstrained thinking with unconstrained `max_output_tokens`.
+- Route easy traffic away from reasoning models entirely ([routing.md](routing.md)).
+
+**When NOT to starve the budget:** Multi-step proofs, complex planning, or cases where ablations show quality collapse below a measured threshold.
 
 ### Early Termination and Stop Sequences
 
@@ -73,13 +94,14 @@ Use stop sequences or model-specific controls to halt generation when the task i
 
 Adjust parameters that influence output length:
 
-- `max_tokens` / `max_output_tokens`: hard cap.
+- `max_tokens` / `max_output_tokens`: hard cap on visible (and sometimes total) generation.
 - Temperature, top_p, top_k: indirect effect on length via diversity.
 - Presence and frequency penalties: can reduce repetition.
 
 **Best practice:**
 - Set `max_tokens` close to the expected output size rather than the model maximum.
 - Measure the distribution of output lengths on a test set before choosing a cap.
+- For reasoning models, configure thinking budget **and** final-answer max tokens separately when the API allows.
 
 ### Post-Generation Truncation and Filtering
 
@@ -90,7 +112,7 @@ After generation, programmatically remove or shorten content that is not require
 - Truncate at the first complete sentence beyond a limit.
 - Remove sections that fail validation.
 
-**Why it matters:** Shifts token waste from the model to cheap post-processing.
+**Why it matters:** Avoids shipping waste to clients; note that **provider billing still charges for tokens already generated**. Prefer preventing excess tokens (caps, structure, effort) over truncating after the fact for cost savings.
 
 **Trade-off:** May discard useful information if criteria are too strict.
 
@@ -106,7 +128,7 @@ After generation, programmatically remove or shorten content that is not require
 
 Some models continue generating after the useful answer unless explicitly stopped.
 
-**Fix:** Use stop sequences or post-processing.
+**Fix:** Use stop sequences, structured output, or hard max tokens.
 
 ### Over-Constraining and Losing Quality
 
@@ -114,21 +136,35 @@ Aggressive length limits can cause the model to omit required information.
 
 **Fix:** Measure quality at different length budgets.
 
+### Max Reasoning Everywhere
+
+Leaving effort at maximum for all endpoints.
+
+**Fix:** Per-route defaults; escalate effort only after cheaper paths fail.
+
+### Counting Only Visible Tokens
+
+Ignoring thinking/reasoning usage fields when reporting cost.
+
+**Fix:** Include all billed token classes in dashboards ([measurement.md](measurement.md)).
+
 ## Trade-offs
 
-| Approach                    | Output Token Reduction | Quality Risk | Latency Impact | Notes |
-|-----------------------------|------------------------|--------------|----------------|-------|
-| Explicit length constraints | High                   | Medium       | Low            | High leverage |
-| Structured output           | Medium to High         | Low          | Low            | Improves parseability |
-| Hard max_tokens             | High (when hit)        | Medium       | Positive       | Can cause truncation |
-| Post-generation filtering   | High                   | Low to Medium| Positive       | Cheap and effective |
-| Decoding parameter tuning   | Low to Medium          | Variable     | Variable       | Task-dependent |
+| Approach                    | Output / thinking reduction | Quality Risk | Latency Impact | Notes |
+|-----------------------------|-----------------------------|--------------|----------------|-------|
+| Explicit length constraints | High                        | Medium       | Low            | High leverage |
+| Structured / constrained out| Medium to High              | Low          | Low            | Cuts retries |
+| Thinking effort / budget    | High on reasoning models    | Medium       | Positive when lower | Task-gated |
+| Hard max_tokens             | High (when hit)             | Medium       | Positive       | Can truncate |
+| Post-generation filtering   | Client-side only            | Low to Medium| Positive       | Does not refund tokens |
+| Decoding parameter tuning   | Low to Medium               | Variable     | Variable       | Task-dependent |
 
 ## Measurement
 
 Track:
 - Average and p95 output tokens per request type.
-- Quality at different output budgets.
+- Reasoning / thinking tokens when billed.
+- Quality at different output and effort budgets.
 - Frequency and impact of truncation.
 
 See [measurement.md](measurement.md) for methodology.
@@ -137,4 +173,5 @@ See [measurement.md](measurement.md) for methodology.
 
 - [prompt-engineering.md](prompt-engineering.md) covers how to request outputs.
 - [context-engineering.md](context-engineering.md) covers input-side reduction.
+- [routing.md](routing.md) covers when to use reasoning models at all.
 - [principles.md](principles.md) defines the quality-per-token evaluation approach.
